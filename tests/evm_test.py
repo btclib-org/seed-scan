@@ -1184,3 +1184,37 @@ def test_ethereum_classic_and_bnb_smart_chain_alone_read_their_coin() -> None:
         )
         for name, coin in own.items()
     }
+
+
+_URL = "https://node.example/rpc"
+
+
+@pytest.mark.parametrize("transport", [None, 1.5, "transport"])
+def test_a_transport_that_is_not_callable_is_a_type_error(transport: object) -> None:
+    """Issue #61: the constructor refuses it, as it refuses a URL."""
+    with pytest.raises(SeedScanTypeError, match="^invalid transport type: "):
+        Node(_URL, transport=transport)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("timeout", ["30", None, True, False, b"1"])
+def test_a_timeout_that_is_no_int_or_float_is_a_type_error(timeout: object) -> None:
+    """Issue #61: a bool is no number of seconds either."""
+    with pytest.raises(SeedScanTypeError, match="^invalid timeout type: "):
+        Node(_URL, timeout=timeout)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "timeout", [-1.0, 0.0, 0, -5, float("nan"), float("inf"), float("-inf")]
+)
+def test_a_timeout_that_is_not_a_finite_number_above_0_is_refused(
+    timeout: float,
+) -> None:
+    """Issue #61: no request can wait that long, or that little."""
+    with pytest.raises(SeedScanValueError, match="^timeout: "):
+        Node(_URL, timeout=timeout)
+
+
+@pytest.mark.parametrize("timeout", [1, 0.5, 30.0])
+def test_a_finite_timeout_above_0_is_taken(timeout: float) -> None:
+    """Issue #61: an int and a float of seconds both bound a request."""
+    assert Node(_URL, timeout=timeout).name == "https://node.example"

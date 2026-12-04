@@ -393,10 +393,6 @@ _VALID: dict[str, Callable[[_Texts], dict[str, Any]]] = {
 # it as another package does, by dotted name, parameter and round, each
 # with the issue that tracks it
 _NOT_REFUSED = {
-    # btclib-org/seed-scan#61
-    ("seed_scan.evm.Node", "transport", "type"),
-    ("seed_scan.evm.Node", "timeout", "type"),
-    ("seed_scan.evm.Node", "timeout", "value"),
     # btclib-org/seed-scan#62
     ("seed_scan.forks.forks", "reader", "type"),
     ("seed_scan.scan.scan", "reader", "type"),
