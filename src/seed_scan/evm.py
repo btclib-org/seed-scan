@@ -99,6 +99,7 @@ from __future__ import annotations
 import contextlib
 import ipaddress
 import json
+import math
 import re
 import traceback
 from dataclasses import dataclass
@@ -468,7 +469,10 @@ class Node:
     nothing. `transport` is `btclib_wallet.fetch.transport.http_request`'s
     own parameter: its default opens one connection per request, and a
     ``SessionTransport`` keeps one open across requests. `timeout` bounds
-    each request, in seconds.
+    each request, in seconds. A `transport` that is not callable, and a
+    `timeout` that is no int or float, a bool among them, are refused as a
+    `SeedScanTypeError`, and a `timeout` that is not a finite number above
+    0 as a `SeedScanValueError`.
 
     `balance`, `nonce` and `token_balance` check their address first, and
     `token_balance` its contract too, as the module docstring says; they
@@ -501,6 +505,16 @@ class Node:
         timeout: float = DEFAULT_TIMEOUT,
     ) -> None:
         self._url, self._name = _url(url)
+        # as an `object`: mypy reads the annotated `Callable` as always
+        # callable, and the refusal below as unreachable
+        given: object = transport
+        if not callable(given):
+            err_msg = f"invalid transport type: {type(given).__name__}"
+            raise SeedScanTypeError(err_msg)
+        if isinstance(timeout, bool) or not isinstance(timeout, int | float):
+            raise SeedScanTypeError(f"invalid timeout type: {type(timeout).__name__}")
+        if not (math.isfinite(timeout) and timeout > 0):
+            raise SeedScanValueError("timeout: not a finite number of seconds above 0")
         self._transport = transport
         self._timeout = timeout
         self._id = 0
